@@ -1,0 +1,59 @@
+<?xml version="1.0" ?>
+<!-- puru.V copy of weasis-distributions/script/resources/macosx/Info.plist (v4.8.1): weasis-puru:// URL
+     scheme, no .dcm document types. Bundle id stays org.weasis.launcher: on macOS the launcher re-opens itself
+     with `open -b org.weasis.launcher` (WeasisLauncher.getArgsForURI), so another id would hand the study to a
+     stock Weasis (or to nothing). macOS is for local checks only; do not install stock Weasis beside it. Re-copy when moving to a new Weasis release. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+	<dict>
+		<key>LSMinimumSystemVersion</key>
+    <string>11</string>
+		<key>CFBundleDevelopmentRegion</key>
+    <string>en-US</string>
+		<key>CFBundleAllowMixedLocalizations</key>
+		<true/>
+		<key>CFBundleExecutable</key>
+		<string>DEPLOY_LAUNCHER_NAME</string>
+		<key>CFBundleIconFile</key>
+		<string>DEPLOY_ICON_FILE</string>
+		<key>CFBundleIdentifier</key>
+		<string>org.weasis.launcher</string>
+		<key>CFBundleInfoDictionaryVersion</key>
+		<string>6.0</string>
+		<key>CFBundleSupportedPlatforms</key>
+		<array>
+			<string>MacOSX</string>
+		</array>
+		<key>CFBundleName</key>
+		<string>DEPLOY_BUNDLE_NAME</string>
+		<key>CFBundlePackageType</key>
+		<string>APPL</string>
+		<key>CFBundleShortVersionString</key>
+		<string>DEPLOY_BUNDLE_SHORT_VERSION</string>
+		<key>CFBundleSignature</key>
+		<string>????</string>
+		<key>LSApplicationCategoryType</key>
+		<string>public.app-category.medical</string>
+		<key>CFBundleVersion</key>
+		<string>DEPLOY_BUNDLE_CFBUNDLE_VERSION</string>
+		<key>NSHumanReadableCopyright</key>
+		<string>DEPLOY_BUNDLE_COPYRIGHT</string>
+		<key>NSHighResolutionCapable</key>
+		<string>true</string>
+		<key>NSMicrophoneUsageDescription</key>
+        <string>The application DEPLOY_LAUNCHER_NAME is requesting access to the microphone.</string>
+		<key>CFBundleURLTypes</key>
+    <array>
+      <dict>
+        <key>CFBundleURLName</key>
+        <string>com.purulabs.puruv.url</string>
+        <key>CFBundleURLSchemes</key>
+        <array>
+          <string>weasis-puru</string>
+          <!-- macOS dev builds also answer weasis:// so POR's "Native (Weasis)" opens puru.V on a Mac without stock Weasis -->
+          <string>weasis</string>
+        </array>
+      </dict>
+    </array>
+	</dict>
+</plist>

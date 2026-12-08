@@ -94,6 +94,7 @@ jobs:
         shell: bash
         run: |
           cp -f puru/branding/images/* "$WEASIS_INPUT_BIN/resources/images/"
+          cp -f puru/branding/svg/logo/* "$WEASIS_INPUT_BIN/resources/svg/logo/"
           cp -f puru/branding/config/puru-ext.json "$WEASIS_INPUT_BIN/conf/"
           cp -f puru/package/launch-options-site.sh "$WEASIS_SCRIPT/"
           mkdir -p puru-res

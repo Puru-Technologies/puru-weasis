@@ -9,6 +9,7 @@ Everything Puru-specific lives in this `puru/` folder and in `.github/workflows/
 | Path | Purpose |
 |---|---|
 | `branding/images/` | Splash (`about-round.png`), About box (`about.png`), toolbar logo (`logo-button.png`); replace the Weasis ones in `resources/images`. |
+| `branding/svg/logo/` | In-app logos read by Weasis: `Weasis.svg` (window/Dock/taskbar icon) and `WeasisAbout.svg` (About box wordmark). |
 | `branding/config/puru-ext.json` | Extension config loaded on top of `base.json`: `weasis.name` = puru.V, `weasis.profile` = puru-v (own preferences folder). |
 | `package/launch-options-site.sh` | Weasis's site hook for `launch-options.sh`: adds `-Dfelix.extended.config.properties=file:conf/puru-ext.json`. |
 | `package/windows/puru.V.ico`, `puru.V.properties` | Launcher icon and Windows version info. |
