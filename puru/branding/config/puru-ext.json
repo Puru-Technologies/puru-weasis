@@ -1,0 +1,18 @@
+{
+  "weasisPreferences": [
+    {
+      "code": "weasis.name",
+      "value": "puru.V",
+      "description": "puru.V: application name everywhere in the UI",
+      "type": "AP",
+      "category": "LAUNCH"
+    },
+    {
+      "code": "weasis.profile",
+      "value": "puru-v",
+      "description": "puru.V: own preferences folder, so it never shares settings with a stock Weasis on the same PC",
+      "type": "A",
+      "category": "DOC"
+    }
+  ]
+}

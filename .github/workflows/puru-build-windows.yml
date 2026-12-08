@@ -1,0 +1,133 @@
+# puru.V — Windows x64 installer (Puru Labs build of Weasis).
+# Same build as build-installer.yml (Windows part only), plus the Puru overlay from puru/:
+#   branding images, puru-ext.json (name + own profile), own icon, own MSI recipe (own URI
+#   scheme, own upgrade code), launch-options-site.sh hook. Upstream files are not modified.
+# Unsigned for the pilot.
+name: puru.V Windows installer
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ env.WEASIS_VERSION }}
+      cleanversion: ${{ env.WEASIS_CLEAN_VERSION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK for compilation
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
+        with:
+          distribution: 'temurin'
+          java-version: '27'
+          cache: 'maven'
+
+      - name: Build with Maven
+        shell: bash
+        run: |
+          mvn -B clean install -DskipTests
+          mvn -B -P compressXZ -f weasis-distributions clean package
+
+      - name: Retrieve version
+        shell: bash
+        run: |
+          FVERSION=$(awk -F'[<>]' '/<revision>/{print $3}' weasis-parent/pom.xml)$(awk -F'[<>]' '/<changelist>/{print $3}' weasis-parent/pom.xml)
+          echo "WEASIS_VERSION=${FVERSION}" >> $GITHUB_ENV
+          CVERSION=$(echo $FVERSION | sed -e 's/"//g' -e 's/-.*//' -e 's/\(\([0-9]\+\.\)\{2\}[0-9]\+\)\.[0-9]\+/\1/')
+          echo "WEASIS_CLEAN_VERSION=${CVERSION}" >> $GITHUB_ENV
+
+      - name: Upload the native package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: weasis-native-${{ env.WEASIS_VERSION }}
+          path: weasis-distributions/target/native-dist/weasis-native.*
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    env:
+      NAME: "puru.V"
+      VENDOR: "Puru Labs Private Limited"
+      COPYRIGHT: "© 2026 Puru Labs Private Limited. Based on Weasis (EPL-2.0 OR Apache-2.0)."
+      # Own upgrade code: puru.V upgrades itself and never replaces a stock Weasis install.
+      UPGRADE_UID: "b7c3e0a2-5d41-4f6e-9a8b-1c2d3e4f5a60"
+      WEASIS_INPUT: "native-dist/weasis-native/bin-dist"
+      WEASIS_INPUT_BIN: "native-dist/weasis-native/bin-dist/weasis"
+      WEASIS_SCRIPT: "native-dist/weasis-native/build/script"
+      WEASIS_OUTPUT: "output-dist"
+      WEASIS_VERSION: ${{ needs.build.outputs.version }}
+      WEASIS_CLEAN_VERSION: ${{ needs.build.outputs.cleanversion }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: puru
+
+      - name: Set up JDK
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
+        with:
+          distribution: 'temurin'
+          java-version: '27'
+          check-latest: true
+
+      - name: Download weasis-native
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: weasis-native-${{ env.WEASIS_VERSION }}
+          path: native-dist
+
+      - name: Unzip and keep only Windows x64 natives
+        shell: bash
+        run: |
+          unzip -o "native-dist/weasis-native.zip" -d "native-dist/weasis-native"
+          rm -f $WEASIS_INPUT_BIN/*.jar.pack.gz
+          find $WEASIS_INPUT_BIN/bundle/weasis-opencv-core-* -type f ! -name "*-windows-x86-64-*" -exec rm -f {} \;
+          find $WEASIS_INPUT_BIN/bundle/jogamp-* -type f ! -name "*-windows-x86-64-*" ! -name "jogamp-[0-9]*" -exec rm -f {} \;
+
+      - name: Apply the puru.V overlay
+        shell: bash
+        run: |
+          cp -f puru/branding/images/* "$WEASIS_INPUT_BIN/resources/images/"
+          cp -f puru/branding/config/puru-ext.json "$WEASIS_INPUT_BIN/conf/"
+          cp -f puru/package/launch-options-site.sh "$WEASIS_SCRIPT/"
+          mkdir -p puru-res
+          cp -f puru/package/windows/puru.V.ico puru/package/windows/puru.V.properties puru-res/
+          cp -rf puru/package/windows/msi puru-res/
+
+      - name: Install WiX Toolset
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version "5.*"
+          echo "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $WIX_VERSION = & "$env:USERPROFILE\.dotnet\tools\wix.exe" --version
+          & "$env:USERPROFILE\.dotnet\tools\wix.exe" extension add --global WixToolset.UI.wixext/$WIX_VERSION
+          & "$env:USERPROFILE\.dotnet\tools\wix.exe" extension add --global WixToolset.Util.wixext/$WIX_VERSION
+
+      - name: Build app image and MSI
+        shell: bash
+        run: |
+          source "$WEASIS_SCRIPT/launch-options.sh" windows
+          jpackage --type app-image --input "$WEASIS_INPUT_BIN" --dest "$WEASIS_OUTPUT" --name "$NAME" \
+            --main-jar weasis-launcher.jar --main-class org.weasis.launcher.AppLauncher --add-modules "$JDK_MODULES" \
+            --resource-dir puru-res --app-version "$WEASIS_CLEAN_VERSION" \
+            "${customOptions[@]}" "${commonOptions[@]}"
+          mkdir -p final-dist
+          jpackage --type msi --app-image "$WEASIS_OUTPUT/$NAME" --dest "$WEASIS_OUTPUT" --name "$NAME" \
+            --resource-dir puru-res/msi/x86-64 --license-file "$WEASIS_INPUT/Licence.txt" \
+            --description "puru.V DICOM viewer" --win-upgrade-uuid "$UPGRADE_UID" \
+            --win-menu --win-menu-group "Puru Labs" --win-shortcut --win-per-user-install \
+            --copyright "$COPYRIGHT" --app-version "$WEASIS_CLEAN_VERSION" --vendor "$VENDOR" --verbose
+          cp $WEASIS_OUTPUT/*.msi "final-dist/puru.V-$WEASIS_CLEAN_VERSION-x86-64.msi"
+          (cd final-dist && sha256sum *.msi > SHA256SUMS.txt)
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: puru.V-windows-x86-64-${{ env.WEASIS_VERSION }}
+          path: final-dist
